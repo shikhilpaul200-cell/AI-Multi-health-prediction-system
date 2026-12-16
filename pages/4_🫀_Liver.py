@@ -1,9 +1,10 @@
 import os
-import glob
 import joblib
 import pandas as pd
 import streamlit as st
 from utils.styles import apply_global_styles
+from utils.database import save_prediction
+from utils.prediction_results import render_prediction_result
 
 
 # =========================================================
@@ -11,8 +12,8 @@ from utils.styles import apply_global_styles
 # =========================================================
 
 st.set_page_config(
-    page_title="Kidney Disease Prediction",
-    page_icon="🩺",
+    page_title="Liver Disease Prediction",
+    page_icon="🫀",
     layout="wide"
 )
 apply_global_styles()
@@ -102,13 +103,13 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.path.join(
     BASE_DIR,
     "models",
-    "kidney_model.pkl"
+    "liver_model.pkl"
 )
 
 METADATA_PATH = os.path.join(
     BASE_DIR,
     "models",
-    "kidney_model_metadata.pkl"
+    "liver_model_metadata.pkl"
 )
 
 DATASETS_DIR = os.path.join(
@@ -122,7 +123,7 @@ DATASETS_DIR = os.path.join(
 # =========================================================
 
 @st.cache_resource
-def load_saved_files():
+def load_liver_artifacts():
     model = joblib.load(MODEL_PATH)
     metadata = joblib.load(METADATA_PATH)
 
@@ -130,22 +131,18 @@ def load_saved_files():
 
 
 @st.cache_data
-def find_kidney_dataset(required_columns):
-    csv_files = glob.glob(
-        os.path.join(DATASETS_DIR, "*.csv")
+def load_liver_dataset():
+    dataset = pd.read_csv(
+        os.path.join(DATASETS_DIR, "Indian Liver Patient Dataset.csv")
     )
-
-    for file_path in csv_files:
-        try:
-            dataset = pd.read_csv(file_path)
-
-            if set(required_columns).issubset(dataset.columns):
-                return dataset
-
-        except Exception:
-            continue
-
-    return None
+    # Match training: the source CSV headers mislabel several laboratory columns.
+    dataset.columns = [
+        "Age", "Gender", "Total_Bilirubin", "Direct_Bilirubin",
+        "Alkaline_Phosphotase", "Alamine_Aminotransferase",
+        "Aspartate_Aminotransferase", "Total_Proteins", "Albumin",
+        "Albumin_and_Globulin_Ratio", "Diagnosis"
+    ]
+    return dataset
 
 
 # =========================================================
@@ -153,22 +150,23 @@ def find_kidney_dataset(required_columns):
 # =========================================================
 
 if not os.path.exists(MODEL_PATH):
-    st.error("Kidney model file not found: models/kidney_model.pkl")
+    st.error("Liver model file not found: models/liver_model.pkl")
     st.stop()
 
 if not os.path.exists(METADATA_PATH):
     st.error(
-        "Kidney metadata file not found: "
-        "models/kidney_model_metadata.pkl"
+        "Liver metadata file not found: "
+        "models/liver_model_metadata.pkl"
     )
     st.stop()
 
 
 try:
-    kidney_model, metadata = load_saved_files()
+    liver_model, metadata = load_liver_artifacts()
+    liver_dataset = load_liver_dataset()
 
 except Exception as error:
-    st.error(f"Unable to load the Kidney model: {error}")
+    st.error(f"Unable to load the Liver model or dataset: {error}")
     st.stop()
 
 
@@ -176,11 +174,9 @@ feature_columns = metadata["feature_columns"]
 numerical_columns = metadata["numerical_columns"]
 categorical_columns = metadata["categorical_columns"]
 
-kidney_dataset = find_kidney_dataset(feature_columns)
-
-if kidney_dataset is None:
+if not set(feature_columns).issubset(liver_dataset.columns):
     st.error(
-        "The Kidney dataset could not be matched with the trained model."
+        "The Liver dataset could not be matched with the trained model."
     )
     st.stop()
 
@@ -193,28 +189,14 @@ def readable_label(column_name):
     custom_labels = {
         "Age": "Age",
         "Gender": "Gender",
-        "BMI": "Body Mass Index (BMI)",
-        "SystolicBP": "Systolic Blood Pressure",
-        "DiastolicBP": "Diastolic Blood Pressure",
-        "FastingBloodSugar": "Fasting Blood Sugar",
-        "HbA1c": "HbA1c Level",
-        "SerumCreatinine": "Serum Creatinine",
-        "BUNLevels": "Blood Urea Nitrogen (BUN)",
-        "GFR": "Glomerular Filtration Rate (GFR)",
-        "ProteinInUrine": "Protein in Urine",
-        "FamilyHistoryKidneyDisease": "Family History of Kidney Disease",
-        "FamilyHistoryHypertension": "Family History of Hypertension",
-        "FamilyHistoryDiabetes": "Family History of Diabetes",
-        "Hypertension": "Hypertension",
-        "Diabetes": "Diabetes",
-        "Smoking": "Smoking Status",
-        "PhysicalActivity": "Physical Activity",
-        "AlcoholConsumption": "Alcohol Consumption",
-        "DietQuality": "Diet Quality",
-        "CholesterolTotal": "Total Cholesterol",
-        "CholesterolLDL": "LDL Cholesterol",
-        "CholesterolHDL": "HDL Cholesterol",
-        "Triglycerides": "Triglycerides"
+        "Total_Bilirubin": "Total Bilirubin (mg/dL)",
+        "Direct_Bilirubin": "Direct Bilirubin (mg/dL)",
+        "Alkaline_Phosphotase": "Alkaline Phosphatase (U/L)",
+        "Alamine_Aminotransferase": "ALT (U/L)",
+        "Aspartate_Aminotransferase": "AST (U/L)",
+        "Total_Proteins": "Total Proteins (g/dL)",
+        "Albumin": "Albumin (g/dL)",
+        "Albumin_and_Globulin_Ratio": "Albumin / Globulin Ratio"
     }
 
     if column_name in custom_labels:
@@ -230,7 +212,7 @@ def readable_label(column_name):
 
 def numerical_default(column_name):
     values = pd.to_numeric(
-        kidney_dataset[column_name],
+        liver_dataset[column_name],
         errors="coerce"
     )
 
@@ -243,7 +225,7 @@ def numerical_default(column_name):
 
 
 def categorical_default(column_name):
-    values = kidney_dataset[column_name].dropna()
+    values = liver_dataset[column_name].dropna()
 
     if values.empty:
         return "Unknown"
@@ -275,14 +257,14 @@ def build_default_input():
 
 def create_numerical_input(feature, key):
     values = pd.to_numeric(
-        kidney_dataset[feature],
+        liver_dataset[feature],
         errors="coerce"
     ).dropna()
 
     default_value = numerical_default(feature)
 
     is_integer = pd.api.types.is_integer_dtype(
-        kidney_dataset[feature].dtype
+        liver_dataset[feature].dtype
     )
 
     if values.empty:
@@ -321,7 +303,7 @@ def create_numerical_input(feature, key):
 
 def create_categorical_input(feature, key):
     original_values = (
-        kidney_dataset[feature]
+        liver_dataset[feature]
         .dropna()
         .unique()
         .tolist()
@@ -362,21 +344,20 @@ def display_feature_input(feature, key):
 # Header
 # =========================================================
 
-st.markdown(
+st.html(
     """
     <div class="hero-card">
         <div class="hero-title">
-            🩺 Kidney Disease Risk Assessment
+            🫀 Liver Disease Risk Assessment
         </div>
 
         <p class="hero-text">
             Enter the patient's key clinical measurements to estimate
-            the likelihood of chronic kidney disease using the trained
+            the likelihood of liver disease using the trained
             machine-learning model.
         </p>
     </div>
-    """,
-    unsafe_allow_html=True
+    """
 )
 
 
@@ -427,49 +408,14 @@ with st.expander("🤖 View model performance"):
 # Select Important Visible Fields
 # =========================================================
 
-preferred_clinical_fields = [
-    "Age",
-    "Gender",
-    "BMI",
-    "SystolicBP",
-    "DiastolicBP",
-    "FastingBloodSugar",
-    "HbA1c",
-    "SerumCreatinine",
-    "BUNLevels",
-    "GFR",
-    "ProteinInUrine"
-]
-
-preferred_history_fields = [
-    "FamilyHistoryKidneyDisease",
-    "FamilyHistoryHypertension",
-    "FamilyHistoryDiabetes",
-    "Hypertension",
-    "Diabetes",
-    "Smoking",
-    "PhysicalActivity",
-    "AlcoholConsumption",
-    "DietQuality"
-]
-
 clinical_fields = [
-    feature for feature in preferred_clinical_fields
-    if feature in feature_columns
+    feature for feature in feature_columns
+    if feature not in {"Age", "Gender"}
 ]
 
-history_fields = [
-    feature for feature in preferred_history_fields
-    if feature in feature_columns
-]
+history_fields = ["Age", "Gender"]
 
 selected_visible_fields = clinical_fields + history_fields
-
-# Fallback when dataset uses different column names
-if len(selected_visible_fields) < 6:
-    selected_visible_fields = feature_columns[:15]
-    clinical_fields = selected_visible_fields[:9]
-    history_fields = selected_visible_fields[9:]
 
 
 # =========================================================
@@ -480,12 +426,17 @@ st.subheader("📋 Patient Information")
 
 user_input = build_default_input()
 
-with st.form("kidney_prediction_form"):
+with st.form("liver_prediction_form"):
+
+    patient_name = st.text_input(
+        "Patient Name or ID",
+        placeholder="Enter patient name or reference ID"
+    )
 
     clinical_tab, history_tab = st.tabs(
         [
             "🧪 Clinical Measurements",
-            "🧬 Medical & Lifestyle History"
+            "👤 Patient Details"
         ]
     )
 
@@ -500,12 +451,12 @@ with st.form("kidney_prediction_form"):
             with clinical_columns[index % 3]:
                 user_input[feature] = display_feature_input(
                     feature,
-                    key=f"kidney_clinical_{feature}"
+                    key=f"liver_clinical_{feature}"
                 )
 
     with history_tab:
         st.caption(
-            "Provide known medical history and lifestyle information."
+            "Provide the patient's age and gender."
         )
 
         history_columns = st.columns(3)
@@ -514,7 +465,7 @@ with st.form("kidney_prediction_form"):
             with history_columns[index % 3]:
                 user_input[feature] = display_feature_input(
                     feature,
-                    key=f"kidney_history_{feature}"
+                    key=f"liver_history_{feature}"
                 )
 
     st.markdown("---")
@@ -525,9 +476,9 @@ with st.form("kidney_prediction_form"):
     )
 
     predict_button = st.form_submit_button(
-        "🔍 Analyse Kidney Disease Risk",
-        use_container_width=True,
-        disabled=not consent
+        "🔍 Analyse Liver Disease Risk",
+        type="primary",
+        width="stretch"
     )
 
 
@@ -537,22 +488,26 @@ with st.form("kidney_prediction_form"):
 
 if predict_button:
 
+    if not consent:
+        st.warning("Please confirm the educational-use statement before running the prediction.")
+        st.stop()
+
     try:
         input_dataframe = pd.DataFrame(
             [user_input],
             columns=feature_columns
         )
 
-        prediction = kidney_model.predict(input_dataframe)[0]
+        prediction = liver_model.predict(input_dataframe)[0]
 
         disease_probability = None
 
-        if hasattr(kidney_model, "predict_proba"):
-            probabilities = kidney_model.predict_proba(
+        if hasattr(liver_model, "predict_proba"):
+            probabilities = liver_model.predict_proba(
                 input_dataframe
             )[0]
 
-            classes = list(kidney_model.classes_)
+            classes = list(liver_model.classes_)
 
             if 1 in classes:
                 positive_class_index = classes.index(1)
@@ -560,73 +515,62 @@ if predict_button:
                     probabilities[positive_class_index]
                 )
 
-        st.divider()
-        st.subheader("📊 Risk Assessment Result")
+        if disease_probability is None:
+            raise ValueError("Liver model must provide probability for disease class 1.")
 
-        if disease_probability is not None:
-            percentage = disease_probability * 100
-            st.progress(int(round(percentage)))
-
-            result_col1, result_col2 = st.columns([1, 2])
-
-            with result_col1:
-                st.metric(
-                    "Estimated Risk",
-                    f"{percentage:.2f}%"
-                )
-
-            with result_col2:
-                if percentage < 35:
-                    risk_level = "Low"
-                elif percentage < 70:
-                    risk_level = "Moderate"
-                else:
-                    risk_level = "High"
-
-                st.metric(
-                    "Risk Category",
-                    risk_level
-                )
-
-        if int(prediction) == 1:
-            st.markdown(
-                """
-                <div class="result-positive">
-                    <h3>⚠️ Higher likelihood detected</h3>
-
-                    <p>
-                        The model identified a higher likelihood of
-                        kidney disease based on the submitted values.
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True
+        risk_level = (
+            "Low Risk" if disease_probability < 0.35
+            else "Moderate Risk" if disease_probability < 0.70
+            else "High Risk"
+        )
+        prediction_text = (
+            "Higher likelihood detected" if int(prediction) == 1
+            else "Lower likelihood detected"
+        )
+        try:
+            save_prediction(
+                patient_name=patient_name,
+                disease="Liver Disease",
+                prediction=prediction_text,
+                probability=disease_probability,
+                risk_level=risk_level
             )
+            st.success("Prediction saved successfully in history.")
+        except Exception as error:
+            st.warning(
+                "Prediction completed, but it could not be saved "
+                f"in the database: {error}"
+            )
+
+        st.divider()
+        st.subheader("📊 Liver Disease Risk Assessment")
+
+        render_prediction_result(
+            disease="Liver Disease",
+            probability=disease_probability,
+            positive_prediction=int(prediction) == 1,
+            risk_level=risk_level,
+            patient_summary=[
+                ("Age", f"{user_input['Age']:.0f} years"),
+                ("Total Bilirubin", f"{user_input['Total_Bilirubin']:.2f} mg/dL"),
+                ("ALT", f"{user_input['Alamine_Aminotransferase']:.0f} U/L"),
+                ("Albumin", f"{user_input['Albumin']:.2f} g/dL"),
+            ]
+        )
+
+        st.divider()
+        st.subheader("💡 General Recommendations")
+        if int(prediction) == 1:
 
             st.info(
                 "Recommended next step: consult a qualified healthcare "
-                "professional and consider kidney-function tests such as "
-                "serum creatinine, eGFR and urine protein testing."
+                "professional for evaluation of liver-function tests."
             )
 
         else:
-            st.markdown(
-                """
-                <div class="result-negative">
-                    <h3>✅ Lower likelihood detected</h3>
-
-                    <p>
-                        The submitted values indicate a lower likelihood
-                        of kidney disease according to the model.
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
             st.info(
-                "Continue routine health screening, adequate hydration "
-                "and regular monitoring of blood pressure and blood sugar."
+                "Continue routine health screening and discuss persistent "
+                "symptoms or abnormal liver tests with a healthcare professional."
             )
 
         with st.expander("🔎 View submitted information"):
@@ -639,8 +583,8 @@ if predict_button:
                 pd.DataFrame(
                     visible_data.items(),
                     columns=["Health Parameter", "Submitted Value"]
-                ),
-                use_container_width=True,
+                ).astype({"Submitted Value": str}),
+                width="stretch",
                 hide_index=True
             )
 

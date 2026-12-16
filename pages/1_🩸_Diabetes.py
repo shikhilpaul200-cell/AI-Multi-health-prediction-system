@@ -11,6 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from utils.database import save_prediction
+from utils.styles import apply_global_styles
 
 
 # ============================================================
@@ -23,6 +24,7 @@ st.set_page_config(
     page_icon="🩸",
     layout="wide"
 )
+apply_global_styles()
 
 
 # ============================================================
@@ -779,6 +781,7 @@ with st.form("diabetes_prediction_form"):
 
     submitted = st.form_submit_button(
         "🔍 Analyse Diabetes Risk",
+        type="primary",
         width="stretch"
     )
 

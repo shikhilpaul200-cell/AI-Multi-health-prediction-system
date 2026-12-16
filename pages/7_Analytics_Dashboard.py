@@ -3,6 +3,7 @@ import plotly.express as px
 import streamlit as st
 
 from utils.database import get_prediction_history
+from utils.styles import apply_global_styles
 
 
 st.set_page_config(
@@ -10,6 +11,7 @@ st.set_page_config(
     page_icon="📊",
     layout="wide",
 )
+apply_global_styles()
 
 
 st.markdown(
@@ -388,13 +390,16 @@ minimum_records = 1 if maximum_records < 5 else 5
 
 default_records = min(10, maximum_records)
 
-recent_limit = st.slider(
-    "Number of recent records",
-    min_value=minimum_records,
-    max_value=maximum_records,
-    value=default_records,
-    step=1,
-)
+if minimum_records == maximum_records:
+    recent_limit = maximum_records
+else:
+    recent_limit = st.slider(
+        "Number of recent records",
+        min_value=minimum_records,
+        max_value=maximum_records,
+        value=default_records,
+        step=1,
+    )
 
 recent_records = (
     filtered_history.sort_values("created_at", ascending=False)

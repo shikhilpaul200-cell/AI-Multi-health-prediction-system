@@ -1,5 +1,6 @@
 import pandas as pd
 import streamlit as st
+from utils.styles import apply_global_styles
 
 from utils.database import (
     DATABASE_PATH,
@@ -18,6 +19,7 @@ st.set_page_config(
     page_icon="📜",
     layout="wide"
 )
+apply_global_styles()
 
 
 # ============================================================
@@ -201,7 +203,8 @@ if patient_search.strip():
         .str.contains(
             patient_search.strip(),
             case=False,
-            na=False
+            na=False,
+            regex=False
         )
     ]
 
@@ -258,7 +261,7 @@ else:
 
     st.dataframe(
         display_history,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -289,7 +292,7 @@ st.download_button(
     data=csv_data,
     file_name="prediction_history.csv",
     mime="text/csv",
-    use_container_width=True
+    width="stretch"
 )
 
 

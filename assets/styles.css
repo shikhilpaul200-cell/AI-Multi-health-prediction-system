@@ -1,0 +1,113 @@
+#root {
+    --text-color: #edf4f7;
+    --background-color: #0b141c;
+    --secondary-background-color: #14232e;
+    --primary-color: #0f766e;
+    --health-accent: #75dfcf;
+    --health-border: color-mix(in srgb, var(--text-color) 18%, transparent);
+    --health-muted: color-mix(in srgb, var(--text-color) 76%, var(--background-color));
+}
+
+#root [data-testid="stMainBlockContainer"] {
+    max-width: 1280px;
+    padding: 4.5rem 2.5rem 4rem;
+}
+
+#root h1, #root h2, #root h3, #root .hero-title, #root .section-title {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+#root h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); padding-bottom: 0.75rem; }
+#root [data-testid="stForm"] {
+    padding: 1.75rem;
+    border: 1px solid var(--health-border);
+    border-radius: 1rem;
+}
+#root [data-testid="stWidgetLabel"] p { font-size: 0.9rem; font-weight: 500; }
+#root [data-testid="stCaptionContainer"] { color: var(--health-muted); }
+#root [role="tab"][aria-selected="true"] { color: var(--health-accent); }
+#root input { caret-color: var(--primary-color); }
+#root input::placeholder { color: var(--health-muted); opacity: 1; }
+#root [data-baseweb="input"], #root [data-baseweb="select"] > div { min-height: 2.75rem; }
+
+#root [data-testid="stMetric"] {
+    padding: 1.15rem 1.25rem;
+    background: var(--secondary-background-color);
+    border: 1px solid var(--health-border);
+    border-radius: 0.9rem;
+    box-shadow: none;
+}
+#root [data-testid="stMetricLabel"] { color: var(--health-muted); opacity: 1; }
+#root [data-testid="stMetricValue"] {
+    font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+}
+#root [data-testid="stMetricValue"] > div { white-space: normal; overflow-wrap: anywhere; }
+#root [data-testid="stFormSubmitButton"] button {
+    min-height: 3rem;
+    font-weight: 600;
+    border-radius: 0.65rem;
+}
+#root [data-testid="stAlert"] { border-radius: 0.75rem; line-height: 1.6; }
+#root [data-testid="stExpander"] details { border-radius: 0.75rem; border-color: var(--health-border); }
+#root [data-testid="stSidebarNav"] a { min-height: 2.75rem; border-radius: 0.6rem; }
+#root [data-testid="stSidebarNav"] a[aria-current="page"] { font-weight: 650; }
+#root [data-testid="stSidebar"] h1 { font-size: 1.3rem; }
+#root [data-testid="stSidebar"] hr { margin: 1.25rem 0; }
+#root hr { border-color: var(--health-border); margin: 1.5rem 0; }
+#root a, #root button, #root input { transition: border-color 140ms ease, background-color 140ms ease; }
+#root a:focus-visible, #root button:focus-visible { outline: 2px solid var(--text-color); outline-offset: 3px; }
+#root ::selection { background: #0f766e; color: #ffffff; }
+
+#root .hero-shell {
+    padding: 2rem 2.25rem;
+    border-radius: 1rem;
+    background: linear-gradient(120deg, #122e3a, #16443f);
+    box-shadow: none;
+    border: 1px solid #315853;
+    margin-bottom: 0.75rem;
+}
+#root .hero-shell::before, #root .hero-shell::after { display: none; }
+#root .hero-title { font-size: clamp(1.8rem, 3vw, 2.7rem); font-weight: 650; line-height: 1.2; }
+#root .hero-description { font-size: 1rem; line-height: 1.7; max-width: 72ch; color: #c9e3df; }
+#root .hero-pills { margin-top: 1.25rem; }
+#root .hero-pill { font-weight: 500; }
+#root .hero-card { padding: 0 0 0.5rem; margin-bottom: 0.5rem; background: none; border: none; }
+#root .hero-card .hero-title { font-size: clamp(1.8rem, 3vw, 2.4rem); color: var(--text-color); }
+#root .hero-text { color: var(--health-muted); opacity: 1; max-width: 72ch; line-height: 1.7; }
+#root .section-heading { margin-top: 1.25rem; margin-bottom: 0.75rem; }
+#root .section-title { font-size: 1.5rem; font-weight: 600; }
+#root .section-text { color: var(--health-muted); opacity: 1; }
+#root .module-card, #root .quick-card, #root .workflow-card {
+    background: var(--secondary-background-color);
+    border: 1px solid var(--health-border);
+    border-radius: 0.9rem;
+    box-shadow: none;
+}
+#root .module-card { min-height: 250px; padding: 1.4rem; }
+#root .module-card:hover { transform: none; border-color: #67bbae; box-shadow: none; }
+#root .module-title, #root .quick-title, #root .workflow-title { font-weight: 600; }
+#root .module-description, #root .quick-text, #root .workflow-text { color: var(--health-muted); opacity: 1; }
+#root .module-tag { opacity: 1; }
+#root .notice-box { border: 1px solid var(--health-border); border-radius: 0.75rem; }
+#root [data-testid="stAppViewContainer"] { background: var(--background-color); }
+
+@media (max-width: 760px) {
+    #root [data-testid="stMainBlockContainer"] { padding: 4.5rem 1rem 3rem; }
+    #root [data-testid="stForm"] { padding: 1rem; }
+    #root [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: 1rem; }
+    #root [data-testid="stColumn"] { min-width: 100%; flex: 1 1 100%; }
+    #root [data-testid="stMetricValue"] { font-size: 1.8rem; }
+    #root .hero-shell { padding: 1.5rem; }
+    #root .module-card { min-height: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #root *, #root *::before, #root *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}

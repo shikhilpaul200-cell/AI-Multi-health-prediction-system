@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 from utils.styles import apply_global_styles
 from utils.database import save_prediction
+from utils.prediction_results import render_prediction_result
 
 
 # =========================================================
@@ -363,7 +364,7 @@ def display_feature_input(feature, key):
 # Header
 # =========================================================
 
-st.markdown(
+st.html(
     """
     <div class="hero-card">
         <div class="hero-title">
@@ -376,8 +377,7 @@ st.markdown(
             machine-learning model.
         </p>
     </div>
-    """,
-    unsafe_allow_html=True
+    """
 )
 
 
@@ -532,8 +532,8 @@ with st.form("kidney_prediction_form"):
 
     predict_button = st.form_submit_button(
         "🔍 Analyse Kidney Disease Risk",
-        width="stretch",
-        disabled=not consent
+        type="primary",
+        width="stretch"
     )
 
 
@@ -542,6 +542,10 @@ with st.form("kidney_prediction_form"):
 # =========================================================
 
 if predict_button:
+
+    if not consent:
+        st.warning("Please confirm the educational-use statement before running the prediction.")
+        st.stop()
 
     try:
         input_dataframe = pd.DataFrame(
@@ -636,7 +640,7 @@ if predict_button:
         # =====================================================
 
         st.divider()
-        st.subheader("📊 Risk Assessment Result")
+        st.subheader("📊 Kidney Disease Risk Assessment")
 
         if database_saved:
             st.success(
@@ -649,37 +653,22 @@ if predict_button:
                 f"in the database: {database_error}"
             )
 
-        st.progress(
-            min(max(disease_probability, 0.0), 1.0)
+        render_prediction_result(
+            disease="Kidney Disease",
+            probability=disease_probability,
+            positive_prediction=positive_prediction,
+            risk_level=risk_level,
+            patient_summary=[
+                ("Age", f"{user_input['Age']:.0f} years"),
+                ("Serum Creatinine", f"{user_input['SerumCreatinine']:.2f} mg/dL"),
+                ("GFR", f"{user_input['GFR']:.2f} mL/min/1.73 m²"),
+                ("Urine Protein", f"{user_input['ProteinInUrine']:.2f}"),
+            ]
         )
 
-        result_col1, result_col2 = st.columns([1, 2])
-
-        with result_col1:
-            st.metric(
-                "Estimated Risk",
-                f"{percentage:.2f}%"
-            )
-
-        with result_col2:
-            st.metric(
-                "Risk Category",
-                risk_level
-            )
-
+        st.divider()
+        st.subheader("💡 General Recommendations")
         if positive_prediction:
-            st.html(
-                """
-                <div class="result-positive">
-                    <h3>⚠️ Higher likelihood detected</h3>
-                    <p>
-                        The model identified a higher likelihood of
-                        kidney disease based on the submitted values.
-                    </p>
-                </div>
-                """
-            )
-
             st.info(
                 "Recommended next step: consult a qualified healthcare "
                 "professional and consider kidney-function tests such as "
@@ -687,18 +676,6 @@ if predict_button:
             )
 
         else:
-            st.html(
-                """
-                <div class="result-negative">
-                    <h3>✅ Lower likelihood detected</h3>
-                    <p>
-                        The submitted values indicate a lower likelihood
-                        of kidney disease according to the model.
-                    </p>
-                </div>
-                """
-            )
-
             st.info(
                 "Continue routine health screening, adequate hydration "
                 "and regular monitoring of blood pressure and blood sugar."

@@ -7,6 +7,7 @@ from pathlib import Path
 from textwrap import dedent
 
 import streamlit as st
+from utils.styles import apply_global_styles
 
 
 # ============================================================
@@ -17,8 +18,9 @@ st.set_page_config(
     page_title="AI Multi-Disease Prediction Platform",
     page_icon="🩺",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
+apply_global_styles()
 
 
 # ============================================================
@@ -427,7 +429,6 @@ st.markdown(
             border-radius: 16px;
             background: rgba(14, 165, 233, 0.08);
             border: 1px solid rgba(56, 189, 248, 0.20);
-            border-left: 5px solid #38bdf8;
             line-height: 1.65;
         }
 
@@ -478,17 +479,18 @@ st.sidebar.progress(ready_models / 5)
 st.sidebar.write(f"**{ready_models} of 5 models ready**")
 
 st.sidebar.divider()
-st.sidebar.markdown("### ⚡ Quick Access")
-safe_page_link(
-    "pages/6_📜_Prediction_History.py",
-    "Prediction History",
-    "📜",
-)
-safe_page_link(
-    "pages/7_Analytics_Dashboard.py",
-    "Analytics Dashboard",
-    "📊",
-)
+with st.sidebar:
+    st.markdown("### ⚡ Quick Access")
+    safe_page_link(
+        "pages/6_📜_Prediction_History.py",
+        "Prediction History",
+        "📜",
+    )
+    safe_page_link(
+        "pages/7_Analytics_Dashboard.py",
+        "Analytics Dashboard",
+        "📊",
+    )
 
 st.sidebar.divider()
 st.sidebar.info(
@@ -505,7 +507,6 @@ hero_html = dedent(
     f"""
     <section class="hero-shell">
         <div class="hero-content">
-            <div class="hero-badge">✦ Academic AI Healthcare Platform</div>
             <div class="hero-title">Smarter health-risk screening with machine learning.</div>
             <div class="hero-description">
                 Assess the likelihood of five major diseases using trained classification
@@ -548,7 +549,6 @@ st.markdown(
     dedent(
         """
         <div class="section-heading">
-            <div class="section-kicker">Prediction Suite</div>
             <div class="section-title">Choose a disease assessment</div>
             <div class="section-text">
                 Each module uses disease-specific clinical measurements and a separately
@@ -691,7 +691,6 @@ st.markdown(
     dedent(
         """
         <div class="section-heading">
-            <div class="section-kicker">Simple Workflow</div>
             <div class="section-title">From patient inputs to useful insights</div>
         </div>
         """
@@ -747,7 +746,6 @@ st.markdown(
     dedent(
         """
         <div class="section-heading">
-            <div class="section-kicker">Records & Reporting</div>
             <div class="section-title">Track every assessment in one place</div>
         </div>
         """
